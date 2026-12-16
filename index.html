@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Learn Shapes</title>
+<style>
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:#c9f2e3;color:#1f3b57;font:700 20px "Comic Sans MS",sans-serif;text-align:center;padding:env(safe-area-inset-top,0) 8px env(safe-area-inset-bottom,0)}
+main{max-width:460px;margin:auto}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 0}
+button{font:inherit;color:inherit;border:0;border-radius:20px;padding:10px 4px;background:#fff;box-shadow:0 4px 0 #0002}
+nav .on{background:#ffd32a}
+h1{font-size:30px;margin:8px 0;min-height:76px}
+svg{width:100%;height:100%;overflow:visible}
+.big{width:100%;height:46vh}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid button{height:20vh}
+.drag{height:14vh;background:none;box-shadow:none;touch-action:none;position:relative}
+.no{animation:no .4s}@keyframes no{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+#cheer{position:fixed;inset:0;display:none;place-content:center;font-size:110px;pointer-events:none}
+</style></head><body>
+<main><nav></nav><h1 id="t"></h1><div id="s"></div></main><div id="cheer">👏🎉</div>
+<script>
+const $=id=>document.getElementById(id),S=$('s');
+const SH=[['Circle','#f0435a','M50 5a45 45 0 1 1-.1 0Z'],['Square','#2f8fe8','M10 10H90V90H10Z'],['Triangle','#2fb36d','M50 8L93 88H7Z'],['Star','#ffb300','M50 4L62 36L96 38L69 60L79 94L50 74L21 94L31 60L4 38L38 36Z'],['Heart','#ff6fae','M50 90C10 62 0 40 12 22C24 6 44 10 50 28C56 10 76 6 88 22C100 40 90 62 50 90Z'],['Rectangle','#9b5de5','M4 25H96V75H4Z'],['Oval','#ff8a2b','M50 20C110 20 110 80 50 80S-10 20 50 20Z'],['Diamond','#00b5ad','M50 4L85 50L50 96L15 50Z']];
+let mode=0,n=0,ac,timer;
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=.75;u.pitch=1.3;speechSynthesis.speak(u)}catch(e){}}
+function tone(f,d=0){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+function claps(){try{for(let k=0;k<10;k++){const b=ac.createBuffer(1,ac.sampleRate*.07,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length/5));const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(ac.currentTime+k*.16)}}catch(e){}}
+const svg=(i,fill=SH[i][1],extra='')=>`<svg viewBox="0 0 100 100"><path d="${SH[i][2]}" fill="${fill}" ${extra}/></svg>`;
+const mix=a=>a.sort(()=>Math.random()-.5),pickN=k=>mix([...SH.keys()]).slice(0,k);
+function cheer(msg,next){$('cheer').style.display='grid';tone(523);tone(659,.12);tone(784,.24);claps();say(msg);timer=setTimeout(()=>{$('cheer').style.display='none';next()},2600)}
+function show(){clearTimeout(timer);$('cheer').style.display='none';document.querySelectorAll('nav button').forEach((b,i)=>b.className=i===mode?'on':'');[learn,match,find,trace][mode]()}
+function learn(){$('t').textContent=SH[n][0];S.innerHTML=`<div class="big">${svg(n)}</div><br><div class="grid"><button style="height:auto">⬅️</button><button style="height:auto">➡️</button></div>`;
+ S.querySelector('.big').onclick=()=>{tone(600);say(SH[n][0])};S.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{n=(n+(i?1:7))%8;show()});say(`This is a ${SH[n][0]}`)}
+function match(){const set=pickN(4);let left=4;$('t').textContent='Put each shape in its place';
+ S.innerHTML=`<div class="grid">${set.map(i=>`<div class="hole" data-i="${i}" style="height:18vh">${svg(i,'#fff','stroke="#1f3b57" stroke-width="3" stroke-dasharray="6 5"')}</div>`).join('')}</div><br><div style="display:flex">${mix([...set]).map(i=>`<button class="drag" data-i="${i}" style="flex:1">${svg(i)}</button>`).join('')}</div>`;say('Drag each shape to its place');
+ S.querySelectorAll('.drag').forEach(el=>{let x,y,d=false;const back=()=>{d=false;el.style.transform=''};
+  el.onpointerdown=e=>{d=true;x=e.clientX;y=e.clientY;el.setPointerCapture(e.pointerId);tone(500);say(SH[el.dataset.i][0])};
+  el.onpointermove=e=>{if(d)el.style.transform=`translate(${e.clientX-x}px,${e.clientY-y}px) scale(1.3)`};el.onpointercancel=back;
+  el.onpointerup=e=>{if(!d)return;back();const h=S.querySelector(`.hole[data-i="${el.dataset.i}"]`),r=h.getBoundingClientRect();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){tone(180);return}
+   h.innerHTML=svg(+el.dataset.i);el.style.visibility='hidden';tone(880);if(!--left)cheer('Well done!',show)}})}
+function find(){const set=pickN(4),t=set[Math.random()*4|0];let done=false;$('t').textContent=`Find the ${SH[t][0]}`;
+ S.innerHTML=`<div class="grid">${set.map(i=>`<button>${svg(i)}</button>`).join('')}</div>`;say(`Find the ${SH[t][0]}`);
+ S.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{if(done)return;if(set[j]===t){done=true;cheer(`Yes! ${SH[t][0]}`,show)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180);say(`That is a ${SH[set[j]][0]}. Find the ${SH[t][0]}`)}})}
+function trace(){const d=SH[n][2];$('t').textContent=`Trace the ${SH[n][0]}`;
+ S.innerHTML=`<div class="big" style="touch-action:none"><svg viewBox="-8 -8 116 116" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path id="g" d="${d}" stroke="#fff"/><path d="${d}" stroke="#7894a8" stroke-width="1.5" stroke-dasharray="3 4"/><polyline id="ln" stroke="${SH[n][1]}"/><circle id="dot" r="7" fill="#1f3b57"/><text id="h" font-size="18">👆</text></svg></div>`;say(`Trace the ${SH[n][0]}`);
+ const g=$('g'),len=g.getTotalLength(),pts=[...Array(81)].map((_,i)=>g.getPointAtLength(len*i/80)),v=S.querySelector('svg');let k=0,down=false,h=0;
+ const hand=$('h'),set=(el,x,y)=>{el.setAttribute('x',x);el.setAttribute('y',y)};
+ const mark=()=>{$('dot').setAttribute('cx',pts[k].x);$('dot').setAttribute('cy',pts[k].y)};mark();
+ const demo=()=>{const p=pts[(k+h++%14)%81];set(hand,p.x-8,p.y+16);hand.style.opacity=down?0:1;if(k<80&&hand.isConnected)timer=setTimeout(demo,90)};demo();
+ const move=e=>{if(!down||k>=80)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(v.getScreenCTM().inverse());
+  let hit=k;for(let j=k+1;j<=Math.min(k+6,80);j++)if(Math.hypot(q.x-pts[j].x,q.y-pts[j].y)<12)hit=j;if(hit===k)return;k=hit;
+  $('ln').setAttribute('points',pts.slice(0,k+1).map(p=>p.x+','+p.y).join(' '));mark();if(k%5===0)tone(400+k*6);
+  if(k>=79){k=80;clearTimeout(timer);hand.style.opacity=0;cheer(`Great! You made a ${SH[n][0]}`,()=>{n=(n+1)%8;show()})}};
+ v.onpointerdown=e=>{down=true;v.setPointerCapture(e.pointerId);move(e)};v.onpointermove=move;v.onpointerup=v.onpointercancel=()=>down=false}
+[['🔵','Learn'],['🧩','Match'],['🔎','Find'],['✏️','Trace']].forEach(([e,t],i)=>{const b=document.createElement('button');b.innerHTML=`${e}<br>${t}`;b.onclick=()=>{mode=i;tone(400);show()};document.querySelector('nav').append(b)});
+show();
+</script></body></html>
